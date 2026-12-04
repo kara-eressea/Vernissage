@@ -25,6 +25,7 @@ function baseInput(overrides: Partial<EligibilityInput> = {}): EligibilityInput 
     userSnowflake: oldAccount(),
     minAccountAgeDays: null,
     minServerAgeDays: null,
+    cooldownFree: false,
     cooldown: { cooldownDays: null, cooldownCount: null },
     wins: [],
     rafflesSinceLastWin: 0,
@@ -193,6 +194,62 @@ describe("checkEligibility - win cooldown anchored to the raffle start", () => {
     // Opened 2026-08-10, a day after the cooldown lifted.
     const input = baseInput({ ...scenario, raffleStart: "2026-08-10T00:00:00.000Z" });
     expect(checkEligibility(input)).toEqual({ ok: true });
+  });
+});
+
+describe("checkEligibility - cooldown-free raffle", () => {
+  // A member still inside a 30-day cooldown from a 2026-07-10 win, entering a
+  // raffle that opened 2026-07-14.
+  const coolingDown = {
+    cooldown: { cooldownDays: 30, cooldownCount: 2 },
+    wins: [{ raffleId: 1, wonAt: "2026-07-10T00:00:00.000Z" }],
+    rafflesSinceLastWin: 0,
+  };
+
+  it("admits a member who is still cooling down", () => {
+    expect(checkEligibility(baseInput(coolingDown))).toEqual({ ok: false, reason: "in_cooldown" });
+    expect(checkEligibility(baseInput({ ...coolingDown, cooldownFree: true }))).toEqual({ ok: true });
+  });
+
+  it("still applies every other gate", () => {
+    const free = { ...coolingDown, cooldownFree: true };
+    expect(checkEligibility(baseInput({ ...free, blacklisted: true }))).toEqual({
+      ok: false,
+      reason: "blacklisted",
+    });
+    expect(checkEligibility(baseInput({ ...free, isCreator: true }))).toEqual({
+      ok: false,
+      reason: "is_creator",
+    });
+    expect(checkEligibility(baseInput({ ...free, requiredRoleId: "r1" }))).toEqual({
+      ok: false,
+      reason: "missing_required_role",
+    });
+    expect(
+      checkEligibility(baseInput({ ...free, joinedAt: "2026-07-14T00:00:00.000Z", minServerAgeDays: 7 })),
+    ).toEqual({ ok: false, reason: "too_new_to_server" });
+    expect(checkEligibility(baseInput({ ...free, minAccountAgeDays: 100_000 }))).toEqual({
+      ok: false,
+      reason: "account_too_new",
+    });
+    expect(checkEligibility(baseInput({ ...free, dailyCounts: [] }))).toEqual({
+      ok: false,
+      reason: "insufficient_activity",
+    });
+    expect(checkEligibility(baseInput({ ...free, alreadyEntered: true }))).toEqual({
+      ok: false,
+      reason: "already_entered",
+    });
+  });
+
+  it("still honours the raffle's own prior-winner bar, which is a separate choice", () => {
+    const input = baseInput({
+      ...coolingDown,
+      cooldownFree: true,
+      excludePriorWinners: true,
+      hasPriorWin: true,
+    });
+    expect(checkEligibility(input)).toEqual({ ok: false, reason: "prior_winner" });
   });
 });
 

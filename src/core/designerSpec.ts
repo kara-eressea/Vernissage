@@ -35,6 +35,11 @@ export interface PendingRaffleSpec {
   /** "auto" | "manual". */
   draw_mode: string;
   is_test: boolean;
+  /**
+   * Cooldown-free (design.md "Cooldown-free raffles"). Optional because a spec
+   * staged before the field existed carries none; absent means off.
+   */
+  cooldown_free?: boolean;
   claim_window_hours: number | null;
   open_to_all: boolean;
   exclude_prior_winners: boolean;
@@ -56,6 +61,8 @@ export interface DesignerSubmission {
   winnerCount: number;
   drawMode: string;
   isTest: boolean;
+  /** Cooldown-free; optional so a dashboard page loaded before it existed still submits. */
+  cooldownFree?: boolean;
   /** Hours to claim, or null when the claim window is off. */
   claimWindowHours: number | null;
   openToAll: boolean;
@@ -157,6 +164,9 @@ export function buildPendingSpec(
   const description = submission.description?.trim() || null;
   const winnerCount = toInt(submission.winnerCount, 1);
   const isTest = submission.isTest;
+  // Strictly true: the submission is untrusted JSON, and only an explicit "on"
+  // should waive anyone's cooldown.
+  const cooldownFree = submission.cooldownFree === true;
   const claimWindowHours =
     submission.claimWindowHours === null ? null : toInt(submission.claimWindowHours, 0);
 
@@ -180,6 +190,7 @@ export function buildPendingSpec(
     cooldown_count: cooldownCount,
     claim_window_hours: claimWindowHours,
     is_test: isTest ? 1 : 0,
+    cooldown_free: cooldownFree ? 1 : 0,
     draw_mode: submission.drawMode,
   };
   const check = validateDraft(draftFields, now);
@@ -198,6 +209,7 @@ export function buildPendingSpec(
       winner_count: winnerCount,
       draw_mode: submission.drawMode,
       is_test: isTest,
+      cooldown_free: cooldownFree,
       claim_window_hours: claimWindowHours,
       open_to_all: openToAll,
       exclude_prior_winners: submission.barPastWinners,

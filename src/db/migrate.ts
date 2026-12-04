@@ -164,6 +164,11 @@ export function migrate(db: Database): void {
         );
       })();
     }
+    if (current < 21) {
+      // Cooldown-free raffles (design.md "Cooldown-free raffles"). Existing raffles
+      // backfill to 0, so every win already recorded keeps gating as before.
+      db.exec(`ALTER TABLE raffles ADD COLUMN cooldown_free INTEGER NOT NULL DEFAULT 0`);
+    }
   }
 
   if (current !== SCHEMA_VERSION) {

@@ -386,8 +386,11 @@ The flow (all on one ephemeral message that updates in place):
    the raffle; a looser raffle shows nothing. See
    [Stricter than the default](design.md#stricter-than-the-default).
 4. **Draw** — winner count, draw mode (auto at close or manual), cooldown
-   override, an optional claim window in hours, and a **test-mode** toggle
-   (default off — see [Test raffles](design.md#test-raffles)).
+   override, an optional claim window in hours, a **test-mode** toggle
+   (default off — see [Test raffles](design.md#test-raffles)), and a **Win
+   cooldown** select: *applies* (the default) or *cooldown-free* — members on a
+   cooldown can enter, and winning starts no cooldown; every other requirement
+   still applies (see [Cooldown-free raffles](design.md#cooldown-free-raffles)).
 5. **Summary** — every setting in plain language (for example, "To enter, members
    must have sent at least 20 messages on at least 3 different days in the 14
    days before the raffle starts"), with buttons: **Confirm & schedule**, **Edit
@@ -444,6 +447,26 @@ raffles:
 With ~40 weekly actives, expect roughly 20–35 eligible entrants; far fewer
 means the bar is too high for your crowd.
 
+### A casual raffle that doesn't use up anyone's eligibility
+
+For a low-key giveaway — say three winners of a small prize — where recent
+winners should be able to join and the winners shouldn't be shut out of the next
+regular raffle, pick **Win cooldown: cooldown-free** in the wizard's **Draw**
+step (or the **Cooldown-free** toggle in the dashboard's Raffle Designer). Leaving
+the cooldown fields blank is *not* the same thing: blank means the server
+default, and the cooldown that applies is always the one on the raffle being
+entered, not the one that was won. Notes:
+
+- Every other requirement — activity, account age, tenure, roles, the blacklist —
+  still applies. So does **Past winners: barred**, if you also set it.
+- The entry card, `/raffle status`, and the winner announcement all say the raffle
+  is cooldown-free, and the dashboard history marks it, so no one mistakes a
+  winner entering the next raffle for a broken cooldown.
+- Already drew a normal raffle you meant to be cooldown-free? Run
+  `/raffle-mod reset <user> cooldown` for each winner instead.
+
+See [Cooldown-free raffles](design.md#cooldown-free-raffles).
+
 ### A special raffle: no recent winners
 
 For a bigger prize where anyone who has won in the last six months should sit
@@ -452,8 +475,8 @@ out, override the cooldown on that one raffle in the wizard's **Draw** step
 value replaces the server default for that raffle only — it does not stack —
 and your regular raffles are unaffected. Notes:
 
-- Test-raffle wins and wins waived via `/raffle-mod reset` don't count against the
-  cooldown.
+- Test-raffle wins, cooldown-free-raffle wins, and wins waived via
+  `/raffle-mod reset` don't count against the cooldown.
 - The entry message states the cooldown plainly (it is not gameable, unlike
   the activity numbers, which are never published — see
   [design.md](design.md#raffle-lifecycle)).

@@ -30,6 +30,8 @@ export interface RaffleRow {
   cooldown_count: number | null;
   claim_window_hours: number | null;
   is_test: number;
+  /** 1 = cooldown-free: entry skips the win cooldown and its wins never gate. */
+  cooldown_free: number;
   draw_mode: string | null;
   channel_id: string | null;
   message_id: string | null;
@@ -105,6 +107,7 @@ export type RaffleFieldPatch = Partial<
     | "cooldown_count"
     | "claim_window_hours"
     | "is_test"
+    | "cooldown_free"
     | "draw_mode"
     | "channel_id"
     | "message_id"
@@ -130,6 +133,7 @@ const PATCHABLE_COLUMNS = new Set<keyof RaffleFieldPatch>([
   "cooldown_count",
   "claim_window_hours",
   "is_test",
+  "cooldown_free",
   "draw_mode",
   "channel_id",
   "message_id",
@@ -153,7 +157,9 @@ export function updateRaffleFields(
  * i.e. raffles the user had the chance to enter after their last win. Counts
  * raffles whose draw is done (`drawn`/`completed`) and whose start is strictly
  * after `sinceIso`. Test raffles are excluded so a test draw never advances a
- * real count-based cooldown (design.md "Test raffles", "Win cooldown").
+ * real count-based cooldown (design.md "Test raffles", "Win cooldown"), and so
+ * are cooldown-free raffles: a member cooling down could enter one, so it is not
+ * a raffle they skipped (design.md "Cooldown-free raffles").
  */
 export function countRafflesSince(db: Database, guildId: string, sinceIso: string): number {
   const row = db
@@ -162,6 +168,7 @@ export function countRafflesSince(db: Database, guildId: string, sinceIso: strin
        WHERE guild_id = ?
          AND status IN ('drawn', 'completed')
          AND is_test = 0
+         AND cooldown_free = 0
          AND starts_at > ?`,
     )
     .get(guildId, sinceIso) as { n: number };
@@ -174,7 +181,8 @@ export function countRafflesSince(db: Database, guildId: string, sinceIso: strin
  * raffle being evaluated). The bounded form of `countRafflesSince`, for looking
  * at a past raffle: counting up to *now* would credit the member with raffles
  * that had not happened yet when the raffle in question ran, and so understate
- * their cooldown at the time.
+ * their cooldown at the time. Excludes test and cooldown-free raffles, exactly
+ * as `countRafflesSince` does.
  */
 export function countRafflesBetween(
   db: Database,
@@ -188,6 +196,7 @@ export function countRafflesBetween(
        WHERE guild_id = ?
          AND status IN ('drawn', 'completed')
          AND is_test = 0
+         AND cooldown_free = 0
          AND starts_at > ?
          AND starts_at < ?`,
     )

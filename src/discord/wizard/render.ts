@@ -268,6 +268,32 @@ function testSelect(raffle: RaffleRow): ActionRowBuilder<StringSelectMenuBuilder
   return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
 }
 
+/**
+ * Whether the win cooldown applies to this raffle. Its own row rather than a
+ * third prize mode: a test raffle still enforces the cooldown at entry, so the
+ * two are independent (design.md "Cooldown-free raffles").
+ */
+function cooldownFreeSelect(raffle: RaffleRow): ActionRowBuilder<StringSelectMenuBuilder> {
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId(buildWizardId("draw", "cdfree", raffle.raffle_id))
+    .setPlaceholder("Win cooldown")
+    .addOptions(
+      {
+        label: "Win cooldown: applies",
+        description: "Members on a cooldown can't enter; winners go on a cooldown.",
+        value: "off",
+        default: raffle.cooldown_free !== 1,
+      },
+      {
+        label: "Win cooldown: cooldown-free",
+        description: "Anyone on a cooldown can enter; winning starts no cooldown.",
+        value: "on",
+        default: raffle.cooldown_free === 1,
+      },
+    );
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
+}
+
 function drawModeSelect(raffle: RaffleRow): ActionRowBuilder<StringSelectMenuBuilder> {
   const menu = new StringSelectMenuBuilder()
     .setCustomId(buildWizardId("draw", "mode", raffle.raffle_id))
@@ -386,10 +412,12 @@ export function renderStep(
     case "draw":
       return {
         content:
-          "**Step 4 of 5 — Draw**\nWinner count, draw mode, optional cooldown, and whether this is a test raffle.",
+          "**Step 4 of 5 — Draw**\nWinner count, draw mode, the win cooldown, and whether this is a test raffle.",
+        // Five rows: Discord's cap. A new control here must replace one.
         components: rows(
           drawModeSelect(raffle),
           testSelect(raffle),
+          cooldownFreeSelect(raffle),
           new ActionRowBuilder<ButtonBuilder>().addComponents(
             button("draw", "nums", id, "Set winners & cooldown", ButtonStyle.Primary),
             button("draw", "defaults", id, "Use defaults"),

@@ -107,7 +107,7 @@ function seedDatabase(path: string): void {
 
 /**
  * Turn a current database into what a version-18 one looked like, by undoing
- * what v19 added, so a restore has real migration work to do. Mirrors the
+ * what v19 (and later steps) added, so a restore has real migration work to do. Mirrors the
  * dropPostV9Columns helper in test/db/migration.test.ts, and like it, needs a
  * new line whenever migrate.ts gains a step.
  */
@@ -116,6 +116,7 @@ function ageToV18(path: string): void {
   try {
     db.exec("DROP TABLE IF EXISTS raffle_activity_snapshot");
     db.exec("ALTER TABLE raffles DROP COLUMN activity_snapshot_at");
+    db.exec("ALTER TABLE raffles DROP COLUMN cooldown_free");
     db.pragma("user_version = 18");
   } finally {
     db.close();

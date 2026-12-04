@@ -384,6 +384,7 @@ export async function executeDraw(
         winners,
         claimDeadline: winnerDeadline(raffle, now),
         isTest: raffle.is_test === 1,
+        cooldownFree: raffle.cooldown_free === 1,
       }),
     );
   }
@@ -466,6 +467,7 @@ export async function reannounceDraw(
         winners,
         claimDeadline,
         isTest: raffle.is_test === 1,
+        cooldownFree: raffle.cooldown_free === 1,
       }),
     );
   }
@@ -586,6 +588,7 @@ export async function rerollWinner(
         winners: [replacement],
         claimDeadline: winnerDeadline(raffle, now),
         isTest: raffle.is_test === 1,
+        cooldownFree: raffle.cooldown_free === 1,
       }),
     );
   }

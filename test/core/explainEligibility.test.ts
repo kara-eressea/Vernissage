@@ -29,6 +29,7 @@ function baseInput(overrides: Partial<EligibilityInput> = {}): EligibilityInput 
     userSnowflake: oldAccount(),
     minAccountAgeDays: null,
     minServerAgeDays: null,
+    cooldownFree: false,
     cooldown: { cooldownDays: null, cooldownCount: null },
     wins: [],
     rafflesSinceLastWin: 0,
@@ -65,6 +66,16 @@ describe("explainEligibility", () => {
     expect(explained.reasons).toEqual(["in_cooldown", "insufficient_activity"]);
     // The short-circuiting check only ever surfaces the first of them.
     expect(checkEligibility(input)).toEqual({ ok: false, reason: "in_cooldown" });
+  });
+
+  it("drops only the cooldown on a cooldown-free raffle", () => {
+    const input = baseInput({
+      cooldownFree: true,
+      dailyCounts: [{ day: "2026-07-10", count: 1 }],
+      cooldown: { cooldownDays: 30, cooldownCount: null },
+      wins: [{ raffleId: 1, wonAt: "2026-07-01T00:00:00.000Z" }],
+    });
+    expect(explainEligibility(input).reasons).toEqual(["insufficient_activity"]);
   });
 
   it("keeps the design's check order", () => {

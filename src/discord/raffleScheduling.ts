@@ -45,6 +45,7 @@ export function toDraftFields(r: RaffleRow): RaffleDraftFields {
     cooldown_count: r.cooldown_count,
     claim_window_hours: r.claim_window_hours,
     is_test: r.is_test,
+    cooldown_free: r.cooldown_free,
     draw_mode: r.draw_mode,
   };
 }
@@ -100,7 +101,9 @@ export function confirmAndSchedule(
     raffleId: id,
     eventType: AUDIT_EVENTS.raffleScheduled,
     actorId,
-    payload: { name: raffle.name },
+    // Cooldown-free changes who may enter and what a win does, so the trail says
+    // so at the moment the raffle is committed to (design.md "Cooldown-free raffles").
+    payload: { name: raffle.name, ...(raffle.cooldown_free === 1 ? { cooldownFree: true } : {}) },
     createdAt: now,
   });
   clearWizardState(db, id);

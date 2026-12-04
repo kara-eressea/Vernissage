@@ -49,6 +49,13 @@ function dropV19Columns(db: BetterSqlite3.Database): void {
   );
 }
 
+/** Strip the v21 column (the cooldown-free flag) to simulate a database that
+ * predates cooldown-free raffles. Every test that rewinds `user_version` below 21
+ * needs it, or the v21 step would try to add a column that is already there. */
+function dropV21Columns(db: BetterSqlite3.Database): void {
+  db.exec(`ALTER TABLE raffles DROP COLUMN cooldown_free`);
+}
+
 /**
  * Rebuild `wins` in its pre-v20 shape (raffle_id NOT NULL, no guild_id/source/
  * note) to simulate a database from before a win could stand without a raffle.
@@ -136,6 +143,7 @@ describe("schema", () => {
     dropPostV9Columns(db);
     dropV15Columns(db);
     dropV19Columns(db);
+    dropV21Columns(db);
     db.pragma("user_version = 8");
 
     migrate(db);
@@ -157,6 +165,7 @@ describe("schema", () => {
     dropPostV9Columns(db);
     dropV15Columns(db);
     dropV19Columns(db);
+    dropV21Columns(db);
     db.prepare(`INSERT INTO raffles (guild_id, status) VALUES ('g1', 'closed')`).run();
     db.pragma("user_version = 7");
 
@@ -183,6 +192,7 @@ describe("schema", () => {
     // createDraft). Simulate one and migrate.
     dropV15Columns(db);
     dropV19Columns(db);
+    dropV21Columns(db);
     db.prepare(`INSERT INTO raffles (guild_id, status, draw_mode) VALUES ('g1', 'draft', NULL)`).run();
     db.prepare(`INSERT INTO raffles (guild_id, status, draw_mode) VALUES ('g1', 'draft', 'manual')`).run();
     db.pragma("user_version = 13");
@@ -216,6 +226,32 @@ describe("schema", () => {
   });
 });
 
+describe("v21: cooldown-free raffles", () => {
+  it("adds raffles.cooldown_free, backfilling existing raffles so their wins keep gating", () => {
+    const db = openDb(":memory:");
+    db.prepare(
+      `INSERT INTO raffles (raffle_id, guild_id, status) VALUES (41, 'g1', 'drawn')`,
+    ).run();
+    db.prepare(
+      `INSERT INTO wins (win_id, raffle_id, guild_id, source, user_id, won_at)
+       VALUES (7, 41, 'g1', 'raffle', 'u1', '2026-07-01T00:00:00.000Z')`,
+    ).run();
+    dropV21Columns(db);
+    db.pragma("user_version = 20");
+
+    migrate(db);
+
+    expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
+    expect(db.prepare(`SELECT cooldown_free FROM raffles WHERE raffle_id = 41`).get()).toEqual({
+      cooldown_free: 0,
+    });
+    expect(getUserWins(db, "g1", "u1")).toEqual([
+      { raffleId: 41, wonAt: "2026-07-01T00:00:00.000Z" },
+    ]);
+    db.close();
+  });
+});
+
 describe("v20: a win no longer needs a raffle", () => {
   it("rebuilds wins, backfills guild_id, and keeps existing wins gating", () => {
     const db = openDb(":memory:");
@@ -227,6 +263,7 @@ describe("v20: a win no longer needs a raffle", () => {
        VALUES (7, 41, 'g1', 'raffle', 'u1', '2026-07-01T00:00:00.000Z', 0)`,
     ).run();
     restoreV19Wins(db);
+    dropV21Columns(db);
     db.pragma("user_version = 19");
 
     migrate(db);
@@ -255,6 +292,7 @@ describe("v20: a win no longer needs a raffle", () => {
   it("accepts a raffle-less win only after the upgrade", () => {
     const db = openDb(":memory:");
     restoreV19Wins(db);
+    dropV21Columns(db);
     // The old shape declares raffle_id NOT NULL, so an import cannot be stored.
     expect(() =>
       addExternalWin(db, { guildId: "g1", userId: "u1", wonAt: "2026-06-01T00:00:00.000Z", note: null }),
@@ -273,6 +311,7 @@ describe("v20: a win no longer needs a raffle", () => {
   it("re-creates the wins indexes the rebuild dropped", () => {
     const db = openDb(":memory:");
     restoreV19Wins(db);
+    dropV21Columns(db);
     db.pragma("user_version = 19");
 
     migrate(db);

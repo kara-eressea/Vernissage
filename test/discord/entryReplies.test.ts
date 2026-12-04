@@ -19,6 +19,7 @@ function input(overrides: Partial<EligibilityInput> = {}): EligibilityInput {
     userSnowflake: "1",
     minAccountAgeDays: null,
     minServerAgeDays: null,
+    cooldownFree: false,
     cooldown: { cooldownDays: 7, cooldownCount: null },
     wins: [{ raffleId: 1, wonAt: "2026-07-01T00:00:00.000Z" }],
     rafflesSinceLastWin: 0,
@@ -93,6 +94,18 @@ describe("statusMessage", () => {
     expect(msg).not.toContain("20");
     expect(msg.toLowerCase()).toContain("cooldown");
     expect(msg).toContain("already entered");
+  });
+
+  it("tells a cooling-down member that the cooldown doesn't apply to a cooldown-free raffle", () => {
+    const msg = statusMessage(
+      "Free",
+      input({
+        cooldownFree: true,
+        wins: [{ raffleId: 1, wonAt: "2026-07-10T00:00:00.000Z" }],
+      }),
+    );
+    expect(msg).toContain("Cooldown-free");
+    expect(msg).not.toContain("⏳");
   });
 
   it("marks a blacklisted member", () => {

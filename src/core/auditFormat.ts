@@ -53,6 +53,15 @@ function str(payload: unknown, key: string): string | undefined {
   return undefined;
 }
 
+/** Whether a boolean field on an unknown payload is exactly true. */
+function flag(payload: unknown, key: string): boolean {
+  return (
+    !!payload &&
+    typeof payload === "object" &&
+    (payload as Record<string, unknown>)[key] === true
+  );
+}
+
 /** Safely read an array of string ids from an unknown payload. */
 function strArray(payload: unknown, key: string): string[] {
   if (payload && typeof payload === "object" && key in payload) {
@@ -85,7 +94,7 @@ export function describeAuditEvent(
     case AUDIT_EVENTS.raffleEdited:
       return `✏️ ${actor} edited ${raffle}`;
     case AUDIT_EVENTS.raffleScheduled:
-      return `🗓️ ${actor} scheduled ${raffle}`;
+      return `🗓️ ${actor} scheduled ${raffle}${flag(event.payload, "cooldownFree") ? " (cooldown-free)" : ""}`;
     case AUDIT_EVENTS.raffleOpened:
       return `🎉 ${raffle} is now open for entries`;
     case AUDIT_EVENTS.raffleClosed:

@@ -82,6 +82,23 @@ describe("wins repository", () => {
     ]);
   });
 
+  it("excludes wins from cooldown-free raffles so they never gate re-entry", () => {
+    const real = raffleIn("g1");
+    const free = raffleIn("g1");
+    updateRaffleFields(db, free, { cooldown_free: 1 });
+    addWin(db, real, "u1", "2026-07-01T00:00:00.000Z");
+    addWin(db, free, "u1", "2026-07-02T00:00:00.000Z");
+    addWin(db, free, "u2", "2026-07-02T00:00:00.000Z");
+
+    // The cooldown-free win feeds neither the cooldown nor the prior-winner bar…
+    expect(getUserWins(db, "g1", "u1")).toEqual([
+      { raffleId: real, wonAt: "2026-07-01T00:00:00.000Z" },
+    ]);
+    expect(getUserWins(db, "g1", "u2")).toEqual([]);
+    // …but it is still a win: the raffle's own winner list keeps it.
+    expect(activeWinnerIds(db, free)).toEqual(["u1", "u2"]);
+  });
+
   it("waiveUserWins lifts a user's wins from the gating history, scoped to the guild", () => {
     const r1 = raffleIn("g1");
     const r2 = raffleIn("g1");

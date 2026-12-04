@@ -365,7 +365,9 @@ the real gate. Honest adaptations to how the bot actually stores a raffle:
 - **Role gating** (`required_role_id`/`excluded_role_id`) is omitted in Phase A;
   the composer has no member/role data to populate a picker. Follow-up.
 - A **Test-raffle toggle** (`is_test`) is included, which the wizard has and the
-  mock lacked.
+  mock lacked, and likewise a **Cooldown-free toggle** (`cooldown_free`; see
+  design.md "Cooldown-free raffles"). The handoff treats a missing flag as off,
+  so a staged spec or an already-open composer page from before it still works.
 - The designer **assumes JavaScript** — it is an authoring tool, not a public
   trust surface like the verifier, so there is no no-JS fallback.
 
@@ -524,7 +526,9 @@ flagged by whether they lean on data we already store:
   scope choices are on the page rather than silent — **cancelled raffles are
   included**, badged and winner-less ("what happened to that one?" is exactly what
   this page is for), and **test raffles are hidden**, with a line stating how many
-  were left out. Entrant counts are the **committed** list (active entrants plus
+  were left out. **Cooldown-free raffles are shown, marked** — their winners can
+  enter the next raffle, and without the marker that would read as a broken
+  cooldown. Entrant counts are the **committed** list (active entrants plus
   `draw_disqualified`), the same number the verifier hashes, so no raffle shows two
   different entrant counts on two pages. The page also lists **imported wins** —
   prizes recorded with `/raffle-mod record-win` for raffles this bot never ran

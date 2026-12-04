@@ -105,14 +105,15 @@ function summarizeSpec(spec: PendingRaffleSpec, timezone: string | null): string
   const lines = [
     `🎟 **${spec.name}** — ${spec.prize}`,
     `Opens **${when(spec.starts_at)}** · closes **${when(spec.ends_at)}** (${tzLabel})`,
-    `${spec.winner_count} winner${spec.winner_count === 1 ? "" : "s"} · ${spec.draw_mode === "manual" ? "drawn manually" : "auto-draw at close"}${spec.is_test ? " · 🧪 test raffle" : ""}`,
+    `${spec.winner_count} winner${spec.winner_count === 1 ? "" : "s"} · ${spec.draw_mode === "manual" ? "drawn manually" : "auto-draw at close"}${spec.is_test ? " · 🧪 test raffle" : ""}${spec.cooldown_free ? " · 🔓 cooldown-free" : ""}`,
   ];
   if (spec.open_to_all) {
     lines.push("Eligibility: **open to everyone** in the server");
   } else {
     const bits = [`${spec.req_messages ?? 0} msgs / ${spec.req_days ?? 0} days`];
     if (spec.req_active_days) bits.push(`${spec.req_active_days} active days`);
-    if (spec.cooldown_days) bits.push(`${spec.cooldown_days}d win cooldown`);
+    // A cooldown-free raffle ignores the cooldown, so quoting one would mislead.
+    if (spec.cooldown_days && !spec.cooldown_free) bits.push(`${spec.cooldown_days}d win cooldown`);
     lines.push(`Eligibility: ${bits.join(" · ")}`);
   }
   if (spec.exclude_prior_winners) lines.push("Past winners are barred");
@@ -152,6 +153,7 @@ function specToPatch(spec: PendingRaffleSpec): RaffleFieldPatch {
     cooldown_count: spec.cooldown_count,
     claim_window_hours: spec.claim_window_hours,
     is_test: spec.is_test ? 1 : 0,
+    cooldown_free: spec.cooldown_free ? 1 : 0,
     draw_mode: spec.draw_mode,
   };
 }

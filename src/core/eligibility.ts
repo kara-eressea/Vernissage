@@ -13,7 +13,7 @@
  *   4. role gates: has the required role, lacks the excluded role
  *   5. account meets minimum age
  *   6. member meets minimum server tenure
- *   7. user is not within a win cooldown
+ *   7. user is not within a win cooldown (skipped on a cooldown-free raffle)
  *   8. user is not a barred prior winner
  *   9. activity requirement: X messages across at least K distinct days
  *  10. user has not already entered
@@ -84,6 +84,26 @@ function measuredActivity(input: EligibilityInput): { messages: number; activeDa
 }
 
 /**
+ * Whether the win-cooldown gate bars this member. A cooldown-free raffle skips
+ * the gate entirely — only this one; every other gate still applies (design.md
+ * "Cooldown-free raffles"). Shared by both evaluators so they cannot disagree.
+ */
+function inWinCooldown(input: EligibilityInput): boolean {
+  if (input.cooldownFree) {
+    return false;
+  }
+  return isInWinCooldown({
+    cooldownDays: input.cooldown.cooldownDays,
+    cooldownCount: input.cooldown.cooldownCount,
+    wins: input.wins,
+    rafflesSinceLastWin: input.rafflesSinceLastWin,
+    // Judged as of the raffle start, like the activity window: a cooldown that
+    // lapses mid-raffle still bars a raffle that opened during it.
+    now: input.raffleStart,
+  });
+}
+
+/**
  * Evaluate all entry checks in order and return the first failure, or ok.
  */
 export function checkEligibility(input: EligibilityInput): EligibilityResult {
@@ -119,16 +139,7 @@ export function checkEligibility(input: EligibilityInput): EligibilityResult {
       return { ok: false, reason: "too_new_to_server" };
     }
 
-    const inCooldown = isInWinCooldown({
-      cooldownDays: input.cooldown.cooldownDays,
-      cooldownCount: input.cooldown.cooldownCount,
-      wins: input.wins,
-      rafflesSinceLastWin: input.rafflesSinceLastWin,
-      // Judged as of the raffle start, like the activity window: a cooldown that
-      // lapses mid-raffle still bars a raffle that opened during it.
-      now: input.raffleStart,
-    });
-    if (inCooldown) {
+    if (inWinCooldown(input)) {
       return { ok: false, reason: "in_cooldown" };
     }
 
@@ -201,14 +212,7 @@ export function explainEligibility(input: EligibilityInput): EligibilityExplanat
     if (!meetsMinServerAge(input.joinedAt, input.minServerAgeDays, input.now)) {
       reasons.push("too_new_to_server");
     }
-    const inCooldown = isInWinCooldown({
-      cooldownDays: input.cooldown.cooldownDays,
-      cooldownCount: input.cooldown.cooldownCount,
-      wins: input.wins,
-      rafflesSinceLastWin: input.rafflesSinceLastWin,
-      now: input.raffleStart,
-    });
-    if (inCooldown) {
+    if (inWinCooldown(input)) {
       reasons.push("in_cooldown");
     }
     if (input.excludePriorWinners && input.hasPriorWin) {

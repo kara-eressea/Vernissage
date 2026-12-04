@@ -96,6 +96,19 @@ describe("buildPendingSpec", () => {
     expect(result.spec.description).toBe("Two days only.");
   });
 
+  it("carries cooldown-free only when explicitly true", () => {
+    const on = buildPendingSpec(submission({ cooldownFree: true }), guild(), NOW);
+    if (!on.ok) throw new Error(on.error);
+    expect(on.spec.cooldown_free).toBe(true);
+
+    // Absent (an older dashboard page) or anything but `true` is off.
+    for (const cooldownFree of [undefined, "true" as unknown as boolean, 1 as unknown as boolean]) {
+      const off = buildPendingSpec(submission({ cooldownFree }), guild(), NOW);
+      if (!off.ok) throw new Error(off.error);
+      expect(off.spec.cooldown_free).toBe(false);
+    }
+  });
+
   it("rejects an end before the start", () => {
     const result = buildPendingSpec(
       submission({ start: "2026-07-19T18:00", end: "2026-07-17T18:00" }),

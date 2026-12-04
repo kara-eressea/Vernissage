@@ -164,7 +164,8 @@ automatic at close or manually triggered by a mod (configurable per raffle).
      the join-for-the-raffle path. The join date is read live from the guild
      member object at check time; a leave-and-rejoin resets it, and an unknown
      join date fails the check (a tenure we cannot verify blocks entry).
-   - User is not within a win cooldown.
+   - User is not within a win cooldown — skipped on a **cooldown-free** raffle
+     (see "Cooldown-free raffles"), which waives this one check and nothing else.
    - If the raffle has `exclude_prior_winners` set, the user has no prior
      non-rerolled win in this guild (a lifetime bar, distinct from the win
      cooldown's time/count window; off by default). A rerolled/disqualified win
@@ -257,7 +258,12 @@ Consequences worth knowing:
 - "Raffles since last win" (the count mode) means raffles in the guild whose
   draw has completed (status `drawn` or `completed`) and whose start time is
   after the user's most recent non-rerolled win. A rerolled (disqualified) win
-  does not gate re-entry.
+  does not gate re-entry. Test and cooldown-free raffles are not counted.
+- The cooldown that gates an entry is the one **of the raffle being entered**
+  (its own override, else the guild default), applied to the member's whole win
+  history. The cooldown set on the raffle that was *won* plays no part later — so
+  leaving it blank on a casual raffle does not spare its winners; that is what a
+  cooldown-free raffle is for.
 
 ### Imported wins
 A server that ran raffles before installing the bot has a history the bot cannot
@@ -322,6 +328,37 @@ see, and a fresh install would let everyone who just won enter again immediately
     the eligibility checks.
 - Nothing else is special-cased: activity counting, the provably-fair draw, and
   the audit trail all behave normally, so a test raffle is a faithful dry run.
+
+### Cooldown-free raffles
+- Optional, per raffle (`cooldown_free`), off by default. For a casual raffle —
+  often several winners — that should neither shut anyone out for a recent win
+  nor use up its winners' eligibility.
+- It is an ordinary raffle in every other way: a real prize, the full draw and
+  claim flow, the audit trail, and a row in the history. Only two things change:
+  - **Entering ignores the win cooldown.** The cooldown check in "Entry flow" is
+    skipped, and only that one: blacklist, creator, role gates, account age,
+    tenure, activity, and duplicate entry all apply as usual. The raffle's own
+    prior-winner bar (`exclude_prior_winners`) still applies too, because it is a
+    separate, explicit choice made on that raffle; it is not a cooldown.
+    (Contrast "open to everyone", which waives every gate.)
+  - **Winning it gates no one.** Its wins are left out of the win history the
+    cooldown and the prior-winner bar read (`getUserWins` skips them, as it skips
+    test-raffle wins), so they count toward no later cooldown and do not make the
+    winner a "prior winner". A drawn cooldown-free raffle is also left out of
+    `countRafflesSince`: a member who is cooling down could have entered it, so it
+    is not a raffle they sat out, and it does not serve a count-based cooldown.
+- **It says so openly** wherever someone could be confused: the entry card (in
+  place of the cooldown line), `/raffle status`, the public winner announcement
+  ("the win doesn't count toward any cooldown"), the wizard summary, the
+  `raffle_scheduled` audit row and its audit-channel line, and a "Cooldown-free"
+  marker on the dashboard's history, raffle-detail, and eligibility pages. Without
+  that marker, a winner from it entering the next raffle would look like a
+  cooldown that failed.
+- The win rows are written as usual, so the winner and claim history stay
+  complete; only their effect on eligibility is removed, much as with a
+  `/raffle-mod reset` waiver, but decided in advance for the whole raffle.
+- It is independent of the test-raffle setting: a test raffle still checks the
+  cooldown at entry, so a mod can rehearse either kind.
 
 ### Resetting eligibility
 - Mod-only command: /raffle-mod reset <user> <scope>. A maintenance tool for when a
@@ -558,7 +595,9 @@ decisions that shape it:
   steps can each be skipped with a "Use defaults" button.
 - The optional entry gates (bar prior winners, require/exclude a role) live on a
   "More restrictions" sub-screen because Discord caps a message at five component
-  rows; the creator self-exclusion is always on and needs no control.
+  rows; the creator self-exclusion is always on and needs no control. The draw
+  step is at that cap (draw mode, prize mode, cooldown-free, the button row, the
+  footer), so a new draw control has to replace one or move to a sub-screen.
 - Validation happens per step with friendly error messages (for example end time
   before start time, or X of 0).
 - Wizard state is keyed to the draft raffle id in the database, not held in
@@ -661,6 +700,7 @@ raffles (
   cooldown_count  INTEGER,
   claim_window_hours INTEGER,       -- winners must claim within N hours; null/0 = off
   is_test         INTEGER DEFAULT 0, -- 1 = test raffle: prize-free, eligibility-neutral
+  cooldown_free   INTEGER DEFAULT 0, -- 1 = entry skips the win cooldown; its wins never gate (v21)
   draw_mode       TEXT,             -- auto or manual; 'auto' from draft creation
   channel_id      TEXT,             -- channel to announce in (override; else guild default)
   message_id      TEXT,             -- the entry message; edited at close to remove the Enter button
@@ -911,8 +951,8 @@ dependencies. The Discord layer only parses interactions, calls core
 functions, and formats replies.
 
 - Unit tests for eligibility: each check (open state, blacklist, creator,
-  open-to-all short-circuit, role gates, account age, server tenure, cooldown,
-  prior-winner bar, the activity gate — X messages and K distinct active days —
+  open-to-all short-circuit, role gates, account age, server tenure, cooldown
+  (and its cooldown-free waiver), prior-winner bar, the activity gate — X messages and K distinct active days —
   duplicate entry) with passing and failing cases, including boundary values
   (exactly X messages, exactly K days, window edges at UTC midnight).
 - Draw tests: deterministic given a seed (fixed seed in, same winner out),

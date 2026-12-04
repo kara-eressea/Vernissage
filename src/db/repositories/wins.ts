@@ -155,7 +155,9 @@ export function activeWinnerIds(db: Database, raffleId: number): string[] {
  * check. Rerolled wins are excluded — a disqualified win should not gate
  * re-entry. Test-raffle wins are excluded too, so a test win never gates a
  * member's future entries or bars them as a prior winner (design.md "Test
- * raffles"; the prior-winner check reads this same list). Wins waived by
+ * raffles"; the prior-winner check reads this same list), and so are wins from a
+ * cooldown-free raffle, for the same reason (design.md "Cooldown-free
+ * raffles"). Wins waived by
  * `/raffle-mod reset` are excluded as well, so a mod can clear a member's cooldown
  * and prior-winner bar (design.md "Resetting eligibility"). Imported wins are
  * included — that is the whole point of recording one. Scoped on `wins.guild_id`
@@ -169,12 +171,13 @@ export function getUserWins(db: Database, guildId: string, userId: string): WinR
       // LEFT JOIN, not JOIN: an imported win has no raffle row, and an inner join
       // would silently drop it — the win would be recorded and gate nothing.
       // COALESCE for the same reason: `r.is_test = 0` is NULL (never true) for a
-      // raffle-less win, so the test-raffle filter has to treat "no raffle" as
-      // "not a test".
+      // raffle-less win, so the test-raffle and cooldown-free filters have to
+      // treat "no raffle" as "neither".
       `SELECT w.raffle_id, w.won_at FROM wins w
        LEFT JOIN raffles r ON r.raffle_id = w.raffle_id
        WHERE w.user_id = ? AND w.guild_id = ? AND w.rerolled = 0 AND w.won_at IS NOT NULL
-         AND COALESCE(r.is_test, 0) = 0 AND w.cooldown_waived = 0
+         AND COALESCE(r.is_test, 0) = 0 AND COALESCE(r.cooldown_free, 0) = 0
+         AND w.cooldown_waived = 0
        ORDER BY w.won_at ASC`,
     )
     .all(userId, guildId) as Array<{ raffle_id: number | null; won_at: string }>;

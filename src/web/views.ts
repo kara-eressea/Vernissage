@@ -1580,7 +1580,7 @@ const DESIGNER_SCRIPT = raw(`<script>
       start: val('ds-start'), end: val('ds-end'),
       winnerCount: intVal('ds-winner-count'),
       drawMode: radioVal('ds-drawmode','auto'),
-      isTest: chk('ds-test'),
+      isTest: chk('ds-test'), cooldownFree: chk('ds-cdfree'),
       claimWindowHours: chk('ds-claim') ? intVal('ds-claim-hours') : null,
       openToAll: chk('ds-openall'), barPastWinners: chk('ds-barwin'),
       reqMode: radioVal('ds-reqmode','defaults'),
@@ -1620,7 +1620,7 @@ const DESIGNER_SCRIPT = raw(`<script>
   function save(){
     try{
       var o={}; FIELDS.forEach(function(id){ var e=$(id); if(e) o[id]=e.value; });
-      ['ds-openall','ds-barwin','ds-test','ds-claim'].forEach(function(id){ var e=$(id); if(e) o[id]=e.checked; });
+      ['ds-openall','ds-barwin','ds-test','ds-cdfree','ds-claim'].forEach(function(id){ var e=$(id); if(e) o[id]=e.checked; });
       var rm=root.querySelector('input[name=ds-reqmode]:checked'); if(rm) o.reqmode=rm.value;
       var dm=root.querySelector('input[name=ds-drawmode]:checked'); if(dm) o.drawmode=dm.value;
       localStorage.setItem(LSKEY, JSON.stringify(o));
@@ -1630,7 +1630,7 @@ const DESIGNER_SCRIPT = raw(`<script>
     var raw; try{ raw=localStorage.getItem(LSKEY); }catch(e){ return; } if(!raw) return;
     var o; try{ o=JSON.parse(raw); }catch(e){ return; }
     FIELDS.forEach(function(id){ if(o[id]!=null && $(id)) $(id).value=o[id]; });
-    ['ds-openall','ds-barwin','ds-test','ds-claim'].forEach(function(id){ if(o[id]!=null && $(id)) $(id).checked=!!o[id]; });
+    ['ds-openall','ds-barwin','ds-test','ds-cdfree','ds-claim'].forEach(function(id){ if(o[id]!=null && $(id)) $(id).checked=!!o[id]; });
     if(o.reqmode){ var r=$('ds-mode-'+(o.reqmode==='custom'?'cust':'def')); if(r) r.checked=true; }
     if(o.drawmode){ var d=$('ds-draw-'+(o.drawmode==='manual'?'manual':'auto')); if(d) d.checked=true; }
   }
@@ -1652,7 +1652,7 @@ const DESIGNER_SCRIPT = raw(`<script>
   ['ds-name','ds-prize','ds-desc','ds-start','ds-end'].forEach(function(id){ var el=$(id); if(el) el.addEventListener('input',function(){ save(); syncEmbed(); }); });
   if($('ds-openall')) $('ds-openall').addEventListener('change',function(){ save(); syncOpenAll(); });
   if($('ds-claim')) $('ds-claim').addEventListener('change',function(){ save(); syncClaim(); });
-  ['ds-barwin','ds-test'].forEach(function(id){ var el=$(id); if(el) el.addEventListener('change',save); });
+  ['ds-barwin','ds-test','ds-cdfree'].forEach(function(id){ var el=$(id); if(el) el.addEventListener('change',save); });
   root.querySelectorAll('input[name=ds-reqmode]').forEach(function(el){ el.addEventListener('change',function(){ save(); syncReqMode(); schedulePool(); }); });
   root.querySelectorAll('input[name=ds-drawmode]').forEach(function(el){ el.addEventListener('change',save); });
 
@@ -1726,6 +1726,9 @@ export function designerPage(
     </div>
     <div style="margin-top:15px;">
       ${dsToggle("ds-test", "Test raffle", "Badged and prize-free — for a dry run. Eligibility is unaffected.", false)}
+    </div>
+    <div style="margin-top:13px;">
+      ${dsToggle("ds-cdfree", "Cooldown-free", "Members on a win cooldown can enter, and winning won't start one. Every other requirement still applies.", false)}
     </div>
     <div style="margin-top:13px;">
       ${dsToggle("ds-claim", "Claim window", "Winners must claim in time or the prize is re-drawn.", view.initialClaimHours !== null)}
@@ -2064,6 +2067,7 @@ export function raffleEligibilityPage(
             ${view.isTest
               ? html`<span style="font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#d4a24c; background:rgba(212,162,76,.13); border-radius:5px; padding:3px 7px;">Test</span>`
               : raw("")}
+            ${view.cooldownFree ? cooldownFreePill() : raw("")}
           </div>
           <p style="margin:6px 0 0; font-size:13.5px; color:#8b93a0;">Window <span style="color:#c3c8d1;">${view.windowLabel}</span></p>
           <p style="margin:3px 0 0; font-size:13.5px; color:#8b93a0;">Bar <span style="color:#c3c8d1;">${view.barLabel}</span></p>
@@ -2102,6 +2106,14 @@ export function raffleEligibilityPage(
 /** A small pill: coloured background, uppercase label. */
 function pill(label: string, color: string, bg: string, border: string): RawHtml {
   return html`<span style="flex:none; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:${color}; background:${bg}; border:1px solid ${border}; border-radius:5px; padding:1px 6px;">${label}</span>`;
+}
+
+/**
+ * The marker for a cooldown-free raffle (design.md "Cooldown-free raffles"), so
+ * a winner here entering the next raffle doesn't read as a cooldown that failed.
+ */
+function cooldownFreePill(): RawHtml {
+  return html`<span title="Win cooldowns didn't apply, and wins here don't count toward one">${pill("Cooldown-free", "var(--accent)", "var(--accent-soft)", "var(--accent-soft)")}</span>`;
 }
 
 /** The claim badge for one winner; nothing at all when no claim was required. */
@@ -2160,6 +2172,7 @@ function historyRow(row: HistoryRow): RawHtml {
         <div style="min-width:0; display:flex; align-items:center; gap:9px;">
           <a href="/app/raffle?id=${String(row.id)}" class="hovnav" style="font-size:15px; font-weight:600; color:#e6e8ec;">${row.name}</a>
           ${row.cancelled ? pill("Cancelled", "#8b93a0", "#101216", "#2a2f37") : raw("")}
+          ${row.cooldownFree ? cooldownFreePill() : raw("")}
         </div>
         <div style="flex:none; display:flex; align-items:center; gap:12px; font-size:12px; color:#6b717c;">
           <span>${row.entrants} entrant${row.entrants === 1 ? "" : "s"}</span>
@@ -2450,6 +2463,7 @@ export function raffleDetailPage(
           <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
             <h1 class="serif" style="font-weight:600; font-size:28px; letter-spacing:-.015em; margin:0;">${view.raffleName}</h1>
             ${view.isTest ? pill("Test", "var(--warn)", "rgba(212,162,76,.13)", "rgba(212,162,76,.28)") : raw("")}
+            ${view.cooldownFree ? cooldownFreePill() : raw("")}
             ${pill(view.status, "#8b93a0", "#101216", "#2a2f37")}
           </div>
           ${view.prize

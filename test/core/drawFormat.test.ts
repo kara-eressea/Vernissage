@@ -111,6 +111,22 @@ describe("formatWinnerAnnouncement", () => {
     expect(msg).toContain("no eligible entrants");
   });
 
+  it("tells a cooldown-free raffle's winners the win won't count toward a cooldown", () => {
+    const msg = formatWinnerAnnouncement({
+      raffleName: "Free-for-all",
+      prize: "A shirt",
+      winners: ["a", "b", "c"],
+      cooldownFree: true,
+    });
+    expect(msg).toContain("<@a>, <@b>, <@c>");
+    expect(msg).toContain("A shirt");
+    expect(msg).toMatch(/cooldown-free — the win doesn't count toward any cooldown/);
+    // Ordinary raffles say nothing of the sort.
+    expect(formatWinnerAnnouncement({ raffleName: "X", prize: null, winners: ["a"] })).not.toMatch(
+      /cooldown/i,
+    );
+  });
+
   it("states a test raffle awards no prize and never quotes the prize text", () => {
     const msg = formatWinnerAnnouncement({
       raffleName: "Trial",

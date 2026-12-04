@@ -291,6 +291,8 @@ export interface RaffleEligibilitySettings {
   cooldownDays: number | null;
   cooldownCount: number | null;
   openToAll: boolean;
+  /** Cooldown-free: the win-cooldown gate is skipped (design.md "Cooldown-free raffles"). */
+  cooldownFree: boolean;
   excludePriorWinners: boolean;
   requiredRoleId: string | null;
   excludedRoleId: string | null;
@@ -363,6 +365,7 @@ export function evaluateRaffleEligibility(
     cooldownDays: raffle.cooldown_days ?? guild?.default_cooldown_days ?? null,
     cooldownCount: raffle.cooldown_count ?? guild?.default_cooldown_count ?? null,
     openToAll: raffle.open_to_all === 1,
+    cooldownFree: raffle.cooldown_free === 1,
     excludePriorWinners: raffle.exclude_prior_winners === 1,
     requiredRoleId: raffle.required_role_id,
     excludedRoleId: raffle.excluded_role_id,
@@ -413,6 +416,7 @@ export function evaluateRaffleEligibility(
       userSnowflake: userId,
       minAccountAgeDays: settings.minAccountAgeDays,
       minServerAgeDays: null,
+      cooldownFree: settings.cooldownFree,
       cooldown: { cooldownDays: settings.cooldownDays, cooldownCount: settings.cooldownCount },
       wins,
       rafflesSinceLastWin:

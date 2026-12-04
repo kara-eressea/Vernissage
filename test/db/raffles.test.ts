@@ -4,6 +4,7 @@ import type { RaffleStatus } from "../../src/core/types.js";
 import { validateDraw } from "../../src/core/raffleValidation.js";
 import { openDb } from "../../src/db/index.js";
 import {
+  countRafflesBetween,
   countRafflesSince,
   createDraft,
   getRaffle,
@@ -80,9 +81,13 @@ describe("earliestActivityWindowStart", () => {
 
 describe("countRafflesSince", () => {
   /** A drawn raffle starting at `startsAt`, optionally a test raffle. */
-  function drawnAt(startsAt: string, isTest = false): number {
+  function drawnAt(startsAt: string, isTest = false, cooldownFree = false): number {
     const id = createDraft(db, "g1", "mod", "2026-07-01T00:00:00.000Z");
-    updateRaffleFields(db, id, { starts_at: startsAt, ...(isTest ? { is_test: 1 } : {}) });
+    updateRaffleFields(db, id, {
+      starts_at: startsAt,
+      ...(isTest ? { is_test: 1 } : {}),
+      ...(cooldownFree ? { cooldown_free: 1 } : {}),
+    });
     setStatus(db, id, "drawn");
     return id;
   }
@@ -98,5 +103,12 @@ describe("countRafflesSince", () => {
     drawnAt("2026-07-05T00:00:00.000Z");
     drawnAt("2026-07-06T00:00:00.000Z", true); // test raffle, ignored
     expect(countRafflesSince(db, "g1", "2026-07-04T00:00:00.000Z")).toBe(1);
+  });
+
+  it("excludes cooldown-free raffles: a member cooling down could enter one, so it isn't skipped", () => {
+    drawnAt("2026-07-05T00:00:00.000Z");
+    drawnAt("2026-07-06T00:00:00.000Z", false, true); // cooldown-free, ignored
+    expect(countRafflesSince(db, "g1", "2026-07-04T00:00:00.000Z")).toBe(1);
+    expect(countRafflesBetween(db, "g1", "2026-07-04T00:00:00.000Z", "2026-07-07T00:00:00.000Z")).toBe(1);
   });
 });

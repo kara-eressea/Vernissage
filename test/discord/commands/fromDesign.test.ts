@@ -188,6 +188,26 @@ describe("handleFromDesignComponent (confirm)", () => {
     expect(row.redeemed_raffle_id).toBe(raffle.raffle_id);
   });
 
+  it("carries cooldown-free onto the raffle, and treats a spec staged before it existed as off", async () => {
+    stage("gentle-harbor-4821", { spec: { cooldown_free: true } });
+    await handleFromDesignComponent(fakeButton(buildFromDesignId("confirm", "gentle-harbor-4821")), {
+      db,
+      notifier,
+    });
+    const free = db.prepare(`SELECT cooldown_free FROM raffles ORDER BY raffle_id DESC LIMIT 1`).get();
+    expect(free).toEqual({ cooldown_free: 1 });
+
+    const legacy = spec();
+    delete legacy.cooldown_free;
+    stage("quiet-meadow-1234", { spec: legacy });
+    await handleFromDesignComponent(fakeButton(buildFromDesignId("confirm", "quiet-meadow-1234")), {
+      db,
+      notifier,
+    });
+    const normal = db.prepare(`SELECT cooldown_free FROM raffles ORDER BY raffle_id DESC LIMIT 1`).get();
+    expect(normal).toEqual({ cooldown_free: 0 });
+  });
+
   it("cancels without creating anything", async () => {
     stage("gentle-harbor-4821");
     const interaction = fakeButton(buildFromDesignId("cancel", "gentle-harbor-4821"));
