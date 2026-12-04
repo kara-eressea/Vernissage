@@ -113,6 +113,25 @@ describe("formatEntryMessage — open card", () => {
     expect(content).not.toContain("Recent winners");
   });
 
+  it("says a cooldown-free raffle is cooldown-free, instead of quoting the cooldown", () => {
+    const content = formatEntryMessage({ ...base, cooldownDays: 30, cooldownFree: true });
+    expect(content).toMatch(/cooldown-free/i);
+    expect(content).toContain("won't put you on one");
+    expect(content).not.toContain("Recent winners");
+  });
+
+  it("keeps a cooldown-free raffle's own prior-winner bar alongside the cooldown-free line", () => {
+    const content = formatEntryMessage({ ...base, excludePriorWinners: true, cooldownFree: true });
+    expect(content).toContain("won a raffle here before cannot enter");
+    expect(content).toMatch(/cooldown-free/i);
+  });
+
+  it("still says cooldown-free on an open-to-everyone card", () => {
+    const content = formatEntryMessage({ ...base, openToAll: true, cooldownFree: true });
+    expect(content).toContain("-# Open to everyone — press Enter to join.");
+    expect(content).toMatch(/cooldown-free/i);
+  });
+
   it("badges a test raffle prize-free", () => {
     const content = formatEntryMessage({ ...base, isTest: true });
     expect(content).toContain("🧪");

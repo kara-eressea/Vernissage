@@ -112,6 +112,11 @@ export interface EligibilityInput {
    */
   minServerAgeDays: number | null;
 
+  /**
+   * Whether this raffle is cooldown-free: the win-cooldown gate is skipped, and
+   * every other gate still applies (design.md "Cooldown-free raffles").
+   */
+  cooldownFree: boolean;
   /** Win-cooldown configuration and the data needed to evaluate it. */
   cooldown: WinCooldownConfig;
   wins: WinRecord[];

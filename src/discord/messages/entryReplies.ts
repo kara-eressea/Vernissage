@@ -129,9 +129,13 @@ export function statusMessage(raffleName: string | null, input: EligibilityInput
       : "- ⬜ Activity: not enough recent activity yet",
   );
   lines.push(
-    cooldown.active
-      ? `- ⏳ Win cooldown active${cooldown.endsAt ? ` until ${discordTimestamp(cooldown.endsAt, "R")}` : ""}`
-      : "- ✅ No win cooldown",
+    // A cooldown-free raffle skips the gate, so a member who is cooling down
+    // elsewhere must not read a ⏳ here as "blocked".
+    input.cooldownFree
+      ? "- 🔓 Cooldown-free: a win cooldown doesn't stop you entering this one"
+      : cooldown.active
+        ? `- ⏳ Win cooldown active${cooldown.endsAt ? ` until ${discordTimestamp(cooldown.endsAt, "R")}` : ""}`
+        : "- ✅ No win cooldown",
   );
   lines.push(input.alreadyEntered ? "- 🎟️ You're already entered." : "- ⬜ Not entered yet.");
   return lines.join("\n");

@@ -440,6 +440,10 @@ export function createWizard(deps: WizardDeps): Wizard {
       updateRaffleFields(db, id, { is_test: interaction.values[0] === "on" ? 1 : 0 });
       return rerender(interaction, id, "draw");
     }
+    if (action === "cdfree" && interaction.isStringSelectMenu()) {
+      updateRaffleFields(db, id, { cooldown_free: interaction.values[0] === "on" ? 1 : 0 });
+      return rerender(interaction, id, "draw");
+    }
     if (action === "nums" && interaction.isButton()) {
       await interaction.showModal(drawModal(raffle));
       return;

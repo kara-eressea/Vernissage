@@ -34,6 +34,11 @@ export interface RaffleDraftFields {
   claim_window_hours: number | null;
   /** 1 = test raffle (badged prize-free, eligibility-neutral); 0/null = normal. */
   is_test: number | null;
+  /**
+   * 1 = cooldown-free: entry skips the win cooldown, and its wins never gate
+   * anyone later (design.md "Cooldown-free raffles"); 0/null = normal.
+   */
+  cooldown_free: number | null;
   draw_mode: string | null;
 }
 

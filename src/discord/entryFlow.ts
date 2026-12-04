@@ -103,6 +103,7 @@ export function gatherEligibilityInput(db: Database, ctx: EntryContext): Eligibi
     userSnowflake: userId,
     minAccountAgeDays: settings.minAccountAgeDays,
     minServerAgeDays: settings.minServerAgeDays,
+    cooldownFree: raffle.cooldown_free === 1,
     cooldown: { cooldownDays: settings.cooldownDays, cooldownCount: settings.cooldownCount },
     wins,
     rafflesSinceLastWin,
@@ -208,6 +209,7 @@ export function buildEntryMessageInput(db: Database, raffle: RaffleRow): EntryMe
     hostId: raffle.created_by,
     entryCount: listEntrants(db, raffle.raffle_id).length,
     isTest: raffle.is_test === 1,
+    cooldownFree: raffle.cooldown_free === 1,
   };
 }
 

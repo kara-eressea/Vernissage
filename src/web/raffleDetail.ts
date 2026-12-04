@@ -93,6 +93,8 @@ export interface RaffleDetailView {
   raffleName: string;
   status: string;
   isTest: boolean;
+  /** Cooldown-free (design.md "Cooldown-free raffles"): marked beside the title. */
+  cooldownFree: boolean;
   prize: string | null;
   description: string | null;
   createdAt: string | null;
@@ -177,15 +179,24 @@ function buildSettings(raffle: RaffleRow, guild: GuildRow | undefined): DetailSe
         ? "No spread floor"
         : serverNote(guild?.default_req_active_days ?? null),
   });
-  rows.push({
-    label: "Win cooldown",
-    value:
-      raffle.cooldown_days === null
-        ? num(guild?.default_cooldown_days ?? null, "none")
-        : String(raffle.cooldown_days),
-    note: raffle.cooldown_days === null ? "from the server default" : "set on this raffle",
-  });
-  if (raffle.cooldown_count !== null || guild?.default_cooldown_count) {
+  if (raffle.cooldown_free === 1) {
+    // The cooldown numbers gate nothing here, so quoting them would mislead.
+    rows.push({
+      label: "Win cooldown",
+      value: "none",
+      note: "Cooldown-free — it didn't gate entry, and wins here don't count toward one",
+    });
+  } else {
+    rows.push({
+      label: "Win cooldown",
+      value:
+        raffle.cooldown_days === null
+          ? num(guild?.default_cooldown_days ?? null, "none")
+          : String(raffle.cooldown_days),
+      note: raffle.cooldown_days === null ? "from the server default" : "set on this raffle",
+    });
+  }
+  if (raffle.cooldown_free !== 1 && (raffle.cooldown_count !== null || guild?.default_cooldown_count)) {
     rows.push({
       label: "Cooldown (raffles)",
       value:
@@ -322,6 +333,7 @@ export function buildRaffleDetail(
     raffleName: raffleName(raffle),
     status: raffle.status,
     isTest: raffle.is_test === 1,
+    cooldownFree: raffle.cooldown_free === 1,
     prize: raffle.prize,
     description: raffle.description,
     createdAt: raffle.created_at,

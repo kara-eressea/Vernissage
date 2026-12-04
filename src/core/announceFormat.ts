@@ -41,6 +41,11 @@ export interface EntryMessageInput {
   entryCount: number;
   /** A test raffle: badge the message prize-free (design.md "Test raffles"). */
   isTest?: boolean;
+  /**
+   * A cooldown-free raffle: say openly that recent winners may enter and that
+   * winning it won't count toward a cooldown (design.md "Cooldown-free raffles").
+   */
+  cooldownFree?: boolean;
 }
 
 /** Which lifecycle phase the card is rendered for. */
@@ -61,6 +66,10 @@ export function resolveAnnounceChannelId(
   return raffleChannelId ?? guildAnnounceChannel;
 }
 
+/** The entry card's line for a cooldown-free raffle. */
+const COOLDOWN_FREE_ENTRY_LINE =
+  "-# 🔓 Cooldown-free — a win cooldown doesn't stop you entering, and winning this one won't put you on one.";
+
 /**
  * The plain-language eligibility subtext shown while the raffle is open.
  * Rendered as Discord subtext ("-# "): present but unobtrusive, in the slot
@@ -71,9 +80,13 @@ export function resolveAnnounceChannelId(
  * of filler messages right before the raffle.
  */
 function requirementsLines(raffle: EntryMessageInput): string[] {
-  // An open-to-everyone raffle waives every gate; say so and stop.
+  // An open-to-everyone raffle waives every gate; say so and stop. A
+  // cooldown-free one still says its win won't count, which is news either way.
   if (raffle.openToAll) {
-    return ["-# Open to everyone — press Enter to join."];
+    return [
+      "-# Open to everyone — press Enter to join.",
+      ...(raffle.cooldownFree ? [COOLDOWN_FREE_ENTRY_LINE] : []),
+    ];
   }
 
   const requirements: string[] = [];
@@ -100,7 +113,10 @@ function requirementsLines(raffle: EntryMessageInput): string[] {
   ];
   if (raffle.excludePriorWinners) {
     lines.push("-# Members who have won a raffle here before cannot enter this one.");
-  } else if (raffle.cooldownDays || raffle.cooldownCount) {
+  }
+  if (raffle.cooldownFree) {
+    lines.push(COOLDOWN_FREE_ENTRY_LINE);
+  } else if (!raffle.excludePriorWinners && (raffle.cooldownDays || raffle.cooldownCount)) {
     const waits: string[] = [];
     if (raffle.cooldownDays) {
       waits.push(`wait ${plural(raffle.cooldownDays, "day")}`);

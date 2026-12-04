@@ -60,6 +60,8 @@ export interface RaffleEligibilityView {
   raffleName: string;
   status: string;
   isTest: boolean;
+  /** Cooldown-free: no one here can have been stopped by a win cooldown. */
+  cooldownFree: boolean;
   /** e.g. "1 Jul – 14 Jul 2026 (14 days, ending when the raffle opened)". */
   windowLabel: string;
   /**
@@ -187,7 +189,9 @@ function describeBar(settings: RaffleEligibilitySettings): string {
   if (settings.minAccountAgeDays && settings.minAccountAgeDays > 0) {
     parts.push(`${settings.minAccountAgeDays}d+ account`);
   }
-  if (settings.cooldownDays && settings.cooldownDays > 0) {
+  if (settings.cooldownFree) {
+    parts.push("cooldown-free");
+  } else if (settings.cooldownDays && settings.cooldownDays > 0) {
     parts.push(`${settings.cooldownDays}d cooldown`);
   }
   if (settings.excludePriorWinners) parts.push("no past winners");
@@ -263,6 +267,7 @@ export function buildRaffleEligibilityView(
     raffleName: report.raffleName,
     status: report.status,
     isTest: report.isTest,
+    cooldownFree: report.settings.cooldownFree,
     windowLabel: `${dayLabel(report.window.startDay)} – ${dayLabel(report.window.endDay, true)} · ${report.settings.reqDays} days, ending when the raffle opened`,
     measurement: report.frozenAt
       ? {

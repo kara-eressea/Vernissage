@@ -17,12 +17,13 @@
  * account-age override and new-member exemption; v17 added the members name
  * cache; v18 added the pending_raffles staging table for the dashboard's Raffle
  * Designer handoff; v19 froze each raffle's activity measurement at open in
- * raffle_activity_snapshot) and are also reflected here so a fresh database is
+ * raffle_activity_snapshot; v20 let a win stand without a raffle; v21 added
+ * raffles.cooldown_free) and are also reflected here so a fresh database is
  * created at the current version directly.
  */
 
 /** Current schema version, tracked via SQLite's `user_version` pragma. */
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 
 /**
  * The full current schema. Every statement is idempotent (IF NOT EXISTS), so
@@ -117,6 +118,11 @@ CREATE TABLE IF NOT EXISTS raffles (
   -- drawn test raffle never advances a count-based cooldown (design.md "Test
   -- raffles"). Off by default.
   is_test         INTEGER NOT NULL DEFAULT 0,
+  -- Cooldown-free raffle: entry ignores the win cooldown (every other gate still
+  -- applies), and its wins never gate anyone later — not the cooldown, not the
+  -- prior-winner bar — nor does it count as a raffle skipped for a count-based
+  -- cooldown (design.md "Cooldown-free raffles"). Off by default.
+  cooldown_free   INTEGER NOT NULL DEFAULT 0,
   -- 'auto' or 'manual'. Set to 'auto' at draft creation (and backfilled by
   -- v14) so the stored value always matches the wizard's pre-selected default.
   draw_mode       TEXT,

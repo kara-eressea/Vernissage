@@ -134,6 +134,11 @@ export interface WinnerAnnouncement {
   claimDeadline?: string | null;
   /** A test raffle: state plainly that no prize is awarded (design.md "Test raffles"). */
   isTest?: boolean;
+  /**
+   * A cooldown-free raffle: tell the winners their win won't count toward a
+   * cooldown, so nobody wonders why they can still enter the next one.
+   */
+  cooldownFree?: boolean;
 }
 
 /**
@@ -154,12 +159,15 @@ export function formatWinnerAnnouncement(input: WinnerAnnouncement): string {
     return `🧪 **${name}** (test raffle) — drawn ${label.toLowerCase()}: ${winners}. This was a test; no prize is awarded.`;
   }
   const prize = input.prize ? ` — ${input.prize}` : "";
-  const line = `🎉 **${name}** — congratulations to the ${label}: ${winners}${prize}!`;
+  const lines = [`🎉 **${name}** — congratulations to the ${label}: ${winners}${prize}!`];
   if (input.claimDeadline) {
-    return (
-      `${line}\n⏳ Claim with \`/raffle claim\` by ${discordTimestamp(input.claimDeadline, "R")} ` +
-      `or the prize is rerolled to someone else.`
+    lines.push(
+      `⏳ Claim with \`/raffle claim\` by ${discordTimestamp(input.claimDeadline, "R")} ` +
+        `or the prize is rerolled to someone else.`,
     );
   }
-  return line;
+  if (input.cooldownFree) {
+    lines.push("🔓 This raffle was cooldown-free — the win doesn't count toward any cooldown.");
+  }
+  return lines.join("\n");
 }

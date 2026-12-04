@@ -78,7 +78,11 @@ export function describeRaffle(settings: ResolvedRaffleSettings): string[] {
   const drawMode = settings.draw_mode === "manual" ? "drawn manually by a mod" : "drawn automatically at close";
   lines.push(`${plural(winnerCount, "winner")} will be ${drawMode}.`);
 
-  if (settings.cooldown_days || settings.cooldown_count) {
+  if (settings.cooldown_free === 1) {
+    lines.push(
+      "🔓 **Cooldown-free** — members on a win cooldown can enter, and winning this raffle won't put anyone on a cooldown or count as a prior win.",
+    );
+  } else if (settings.cooldown_days || settings.cooldown_count) {
     const parts: string[] = [];
     if (settings.cooldown_days) parts.push(`${plural(settings.cooldown_days, "day")}`);
     if (settings.cooldown_count) parts.push(`${plural(settings.cooldown_count, "raffle")}`);

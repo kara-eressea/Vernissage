@@ -74,6 +74,11 @@ export interface HistoryRow {
   winners: HistoryWinner[];
   /** Whether the draw can be recomputed on the verifier. */
   verifiable: boolean;
+  /**
+   * Cooldown-free: its wins gate nobody, so the row is marked — otherwise a
+   * winner here entering the next raffle looks like a cooldown that failed.
+   */
+  cooldownFree: boolean;
 }
 
 /** The aggregates that only show up across a run of raffles. */
@@ -217,6 +222,7 @@ export function buildHistoryView(
       name: raffleName(raffle),
       status: raffle.status,
       cancelled: raffle.status === "cancelled",
+      cooldownFree: raffle.cooldown_free === 1,
       prize: raffle.prize,
       endedAt: drawn ?? raffle.ends_at,
       endedIsDrawn: drawn !== null,

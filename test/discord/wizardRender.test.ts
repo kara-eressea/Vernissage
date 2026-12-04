@@ -78,4 +78,18 @@ describe("wizard step messages", () => {
       }
     }
   });
+
+  it("offers the cooldown-free choice on the draw step, off by default, within Discord's five rows", () => {
+    const id = createDraft(db, "g1", "mod1", "2026-07-01T00:00:00.000Z");
+    const draw = renderStep("draw", getRaffle(db, id)!, []);
+    expect(draw.components.length).toBeLessThanOrEqual(5);
+
+    const select = draw.components
+      .flatMap((row) => row.components)
+      .find((c) => (c as { custom_id?: string }).custom_id === `wiz:draw:cdfree:${id}`) as
+      | { options: Array<{ value: string; default?: boolean }> }
+      | undefined;
+    expect(select).toBeDefined();
+    expect(select!.options.find((o) => o.default)?.value).toBe("off");
+  });
 });

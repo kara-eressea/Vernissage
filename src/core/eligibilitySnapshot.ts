@@ -69,6 +69,8 @@ export function buildSnapshotInput(
     minAccountAgeDays: defaults.minAccountAgeDays,
     // Tenure can't be evaluated without member join dates; leave it unset.
     minServerAgeDays: null,
+    // The snapshot judges the guild's defaults, which always include the cooldown.
+    cooldownFree: false,
     cooldown: { cooldownDays: defaults.cooldownDays, cooldownCount: defaults.cooldownCount },
     wins: candidate.wins,
     rafflesSinceLastWin: candidate.rafflesSinceLastWin,

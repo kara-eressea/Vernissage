@@ -89,6 +89,25 @@ describe("buildHistoryView", () => {
     expect(view.rows.some((r) => r.name === "Running")).toBe(false);
   });
 
+  it("keeps cooldown-free raffles in the history, marked as such", () => {
+    seedRaffle({ name: "Normal" });
+    seedRaffle({ name: "Free", cooldown_free: 1 });
+
+    const view = buildHistoryView(db, GUILD, NOW);
+
+    expect(view.rows.map((r) => [r.name, r.cooldownFree])).toEqual([
+      ["Free", true],
+      ["Normal", false],
+    ]);
+    const out = historyPage(
+      { uid: "mod", username: "Mod", guilds: [{ id: GUILD, name: "M", icon: null }], iat: 0 },
+      { id: GUILD, name: "M", icon: null },
+      view,
+      [],
+    );
+    expect(out.match(/Cooldown-free</g)).toHaveLength(1);
+  });
+
   it("hides test raffles but says how many it left out", () => {
     seedRaffle({ name: "Real" });
     seedRaffle({ name: "Trial", is_test: 1 });

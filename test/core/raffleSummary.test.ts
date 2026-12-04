@@ -22,6 +22,7 @@ const base: ResolvedRaffleSettings = {
   cooldown_count: null,
   claim_window_hours: null,
   is_test: 0,
+  cooldown_free: 0,
   draw_mode: "auto",
 };
 
@@ -30,6 +31,13 @@ function joined(settings: ResolvedRaffleSettings): string {
 }
 
 describe("describeRaffle", () => {
+  it("states a cooldown-free raffle plainly and drops the cooldown sentence", () => {
+    const text = joined({ ...base, cooldown_days: 30, cooldown_count: 1, cooldown_free: 1 });
+    expect(text).toContain("Cooldown-free");
+    expect(text).not.toContain("Winners must wait");
+    expect(joined({ ...base, cooldown_days: 30 })).toContain("Winners must wait 30 days");
+  });
+
   it("echoes name, prize, X/Y and winner count", () => {
     const text = joined(base);
     expect(text).toContain("Summer Giveaway");

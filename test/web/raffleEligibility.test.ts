@@ -37,6 +37,7 @@ function report(members: RaffleEligibilityMember[], overrides: Partial<RaffleEli
       cooldownDays: 180,
       cooldownCount: 1,
       openToAll: false,
+      cooldownFree: false,
       excludePriorWinners: false,
       requiredRoleId: null,
       excludedRoleId: null,

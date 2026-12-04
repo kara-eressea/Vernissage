@@ -20,6 +20,16 @@ function line(overrides: Partial<AuditLineInput>): string {
 }
 
 describe("formatAuditLine", () => {
+  it("marks a cooldown-free raffle when it is scheduled", () => {
+    const scheduled = { eventType: AUDIT_EVENTS.raffleScheduled, actorId: "9" };
+    expect(line({ ...scheduled, payload: { name: "X", cooldownFree: true } })).toContain(
+      "scheduled raffle #7 (cooldown-free)",
+    );
+    expect(line({ ...scheduled, payload: { name: "X" } })).not.toContain("cooldown-free");
+    // Only a real boolean counts; a stray string must not flip the label.
+    expect(line({ ...scheduled, payload: { cooldownFree: "yes" } })).not.toContain("cooldown-free");
+  });
+
   it("renders the timestamp as Discord markup", () => {
     expect(line({})).toContain(`<t:${EPOCH}:f>`);
   });
